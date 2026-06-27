@@ -38,7 +38,23 @@
 <meta name="twitter:title" content="GOGO SHOP | Quality Products for You">
 <meta name="twitter:description" content="Premium collection of kids toys, baby care, and stylish ladies' fashion in Bangladesh.">
 <meta name="twitter:image" content="https://cdn.phototourl.com/member/2026-06-24-e8f464dd-5dd6-4088-a7d4-794cc49a121c.jpg">
-
+<!-- Meta Pixel Code -->
+<script>
+!function(f,b,e,v,n,t,s)
+{if(f.fbq)return;n=f.fbq=function(){n.callMethod?
+n.callMethod.apply(n,arguments):n.queue.push(arguments)};
+if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';
+n.queue=[];t=b.createElement(e);t.async=!0;
+t.src=v;s=b.getElementsByTagName(e)[0];
+s.parentNode.insertBefore(t,s)}(window, document,'script',
+'https://connect.facebook.net/en_US/fbevents.js');
+fbq('init', '1613710784098169');
+fbq('track', 'PageView');
+</script>
+<noscript><img height="1" width="1" style="display:none"
+src="https://www.facebook.com/tr?id=1613710784098169&ev=PageView&noscript=1"
+/></noscript>
+<!-- End Meta Pixel Code -->
 <!-- JSON-LD Schema (Google Search এর জন্য বিশেষ স্ট্রাকচারাল ডাটা) -->
 <script type="application/ld+json">
 {
@@ -1115,7 +1131,14 @@ function renderProducts(dataToRender = products) {
 window.openProductDetail = (id) => {
     const product = products.find(p => p.id === id);
     if (!product) return;
-
+fbq('track', 'ViewContent', {
+    content_name: product.name,
+    content_category: product.category,
+    content_ids: [product.id],
+    content_type: 'product',
+    value: product.price,
+    currency: 'BDT'
+});
     window.tempDetailQty = 1;
     tempSelectedAttrs = {};
     const detailView = document.getElementById('product-detail-view');
@@ -1437,7 +1460,13 @@ function initSwiper() {
         window.addToCart = (id) => {
             const product = products.find(p => p.id === id);
             const exists = cart.find(item => item.id === id);
-
+fbq('track', 'AddToCart', {
+    content_name: product.name,
+    content_ids: [product.id],
+    content_type: 'product',
+    value: product.price,
+    currency: 'BDT'
+});
             if (exists) {
                 exists.quantity += 1;
             } else {
@@ -2468,21 +2497,23 @@ async function openCheckout(items = []) {
         }
 
       
-        function updateDistricts() {
-            const div = document.getElementById('ship-division').value;
-            const distSelect = document.getElementById('ship-district');
-            const upzSelect = document.getElementById('ship-upazila');
+  function updateDistricts() {
+    const div = document.getElementById('ship-division').value;
+    const distSelect = document.getElementById('ship-district');
+    const upzSelect = document.getElementById('ship-upazila');
 
-            distSelect.innerHTML = '<option value="">Select District</option>';
-            upzSelect.innerHTML = '<option value="">Select Upazila</option>';
+    distSelect.innerHTML = '<option value="">Select District</option>';
+    upzSelect.innerHTML = '<option value="">Select Upazila</option>';
 
-            if (div && bdData[div]) {
-                Object.keys(bdData[div]).forEach(dist => {
-                    distSelect.innerHTML += `<option value="${dist}">${dist}</option>`;
-                });
-            }
-        }
+    if (div && bdData[div]) {
+        Object.keys(bdData[div]).forEach(dist => {
+            distSelect.innerHTML += `<option value="${dist}">${dist}</option>`;
+        });
+    }
 
+    // এই লাইনটি যোগ করুন যাতে বিভাগ পরিবর্তনের সাথে সাথে চার্জ আপডেট হয়
+    updateTotalBill(selectedDeliveryRule || { cod: 'on' });
+}
    
         function updateUpazilas() {
             const div = document.getElementById('ship-division').value;
@@ -2555,24 +2586,30 @@ async function openCheckout(items = []) {
 
         
         function updateTotalBill(rule) {
-            const subtotal = currentCheckoutItems.reduce((s, i) => s + (i.price * i.quantity), 0);
+    const subtotal = currentCheckoutItems.reduce((s, i) => s + (i.price * i.quantity), 0);
+    
+    // বর্তমান সিলেক্ট করা বিভাগ চেক করা
+    const selectedDivision = document.getElementById('ship-division').value;
 
-            let delCharge = 0;
+    let delCharge = 0;
 
-          
-            if (rule.manual && rule.manual.status === 'on') {
-                delCharge = Number(rule.manual.amount);
-            }
-          
-            else if (rule.cod === 'on') {
-                delCharge = 0;
-            }
-
-            document.getElementById('summ-subtotal').innerText = `৳ ${subtotal}`;
-            document.getElementById('summ-delivery').innerText = `৳ ${delCharge}`;
-            document.getElementById('summ-total').innerText = `৳ ${subtotal + delCharge}`;
+    // আপনার শর্ত: যদি বিভাগ ঢাকা হয় তবে ৮০ টাকা
+    if (selectedDivision === "Dhaka") {
+        delCharge = 80;
+    } 
+    // অন্যথায় অ্যাডমিনের দেওয়া রুল কাজ করবে
+    else {
+        if (rule && rule.manual && rule.manual.status === 'on') {
+            delCharge = Number(rule.manual.amount);
+        } else if (rule && rule.cod === 'on') {
+            delCharge = 0;
         }
+    }
 
+    document.getElementById('summ-subtotal').innerText = `৳ ${subtotal}`;
+    document.getElementById('summ-delivery').innerText = `৳ ${delCharge}`;
+    document.getElementById('summ-total').innerText = `৳ ${subtotal + delCharge}`;
+}
       
     // ১. পেমেন্ট অপশন রেন্ডার করার ফাংশন
 // ১. পেমেন্ট অপশন রেন্ডার করার ফাংশন (অ্যাডমিন নম্বর সহ)
@@ -2864,7 +2901,11 @@ function fallbackCopyText(text, message) {
 
     try {
         await db.collection('orders').add(orderData);
-        
+        // পিক্সেল পারচেস ইভেন্ট
+fbq('track', 'Purchase', {
+    value: parseFloat(orderData.totalAmount.replace(/[^\d.-]/g, '')), // ৳ চিহ্ন সরিয়ে শুধু নাম্বার নেবে
+    currency: 'BDT'
+});
         // ১. কার্ট থেকে অর্ডারকৃত আইটেমগুলো ডিলিট করা
         cart = cart.filter(item => !currentCheckoutItems.find(ci => ci.id === item.id));
         updateCart();
